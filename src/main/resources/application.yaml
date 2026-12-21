@@ -24,7 +24,9 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        order_inserts: true
         jdbc:
+          batch_size: 50
           time_zone: UTC
 
   flyway:
@@ -54,3 +56,19 @@ logging:
   level:
     com.tomato.live: DEBUG
     org.hibernate.SQL: INFO
+
+tomato:
+  jwt-secret: ${JWT_SECRET}
+  evaluation:
+    enabled: ${EVAL_ENABLED:false}
+    max-riders: ${EVAL_MAX_RIDERS:500}
+    max-restaurants: ${EVAL_MAX_RESTAURANTS:200}
+    max-customers: ${EVAL_MAX_CUSTOMERS:1000}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /docs
+    disable-swagger-default-url: true
+  override-with-generic-response: false
