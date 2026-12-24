@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import tools.jackson.core.JsonParser;
-import tools.jackson.core.JsonToken;
+import com.tomato.live.validation.StrictInteger;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.annotation.JsonDeserialize;
@@ -32,17 +32,6 @@ public record EvaluationActorsRequest(
                 return context.reportInputMismatch(BigDecimal.class, "Expected a coordinate");
             }
             return parser.getDecimalValue();
-        }
-    }
-
-    // Jackson otherwise accepts numeric strings and truncates fractional counts.
-    static class StrictInteger extends ValueDeserializer<Integer> {
-        @Override
-        public Integer deserialize(JsonParser parser, DeserializationContext context) {
-            if (!parser.hasToken(JsonToken.VALUE_NUMBER_INT)) {
-                return context.reportInputMismatch(Integer.class, "Expected an integer");
-            }
-            return parser.getIntValue();
         }
     }
 }

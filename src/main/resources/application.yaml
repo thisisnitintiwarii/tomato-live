@@ -59,6 +59,13 @@ logging:
 
 tomato:
   jwt-secret: ${JWT_SECRET}
+  payment-secret: ${PAYMENT_WEBHOOK_SECRET:}
+  gemini:
+    key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-3.1-flash-lite}
+  dispatch:
+    radius-meters: ${DISPATCH_RADIUS_METERS:5000}
+    poll-ms: 250
   evaluation:
     enabled: ${EVAL_ENABLED:false}
     max-riders: ${EVAL_MAX_RIDERS:500}

@@ -13,3 +13,40 @@
   bearer scheme, disabled evaluation mode and anonymous access restrictions.
   Browser interaction with the Authorize dialog was not tested.
 - Clean compile and full Maven suite passed with 21 tests and no failures, errors or skips.
+
+## 21 December 2026 — Walkthrough and README
+
+- Codex expanded the README from the implementation, configuration and tests.
+  It documented the UUID demo, design trade-offs, failure cases and proposed M2 work.
+- Verified local links, JSON parsing and shell syntax. Maven compilation and
+  all 21 tests passed. The live demo commands were not run against the local database.
+
+## 24 December 2026 — Orders, rider pings and asynchronous dispatch
+
+- Nitin approved the proposed order payload and state machine and requested M2,
+  M3 and M4 together. Codex implemented V3/V4, JWT ownership checks, retry
+  protection, order history, location updates, Redis Streams and timed offers.
+- Key decisions include database-enforced customer/key uniqueness, ordered
+  row locks, database-clock expiry and scheduled recovery of lost stream jobs.
+  The application uses customer-supplied item prices for this hackathon.
+- Replaced test-only order and offer routes with the production controllers.
+  Fixed an ambiguous enum import and an old authentication test that used a
+  non-UUID order ID. Clean compilation and all 31 default tests passed.
+- Tests supply payment evidence in temporary PostgreSQL instances because M6
+  remains pending. There is no payment bypass in production. The load test
+  uses MockMvc and local containers, so it excludes external network costs.
+- DispatchLoadIT delivered 300 orders with 100 moving riders in 13.386 seconds
+  and 11.067 seconds in two runs. The second included the final heartbeat recheck.
+
+## 24 December 2026 — Signed payments, live tracking and customer support
+
+- Codex implemented the exact provider webhook, event ledger and replay guards,
+  then SSE through Redis Pub/Sub and Gemini tool selection with local rendering.
+- Design choices include a five-minute signature tolerance, HTTP 409 for
+  repeated events, a ten-second tracking refresh, distance-based ETA and
+  stage thresholds. The support payload uses order_id and question.
+- Clean compilation and 35 regular tests passed. The end-to-end stream test
+  uses an actual HTTP connection. Payment tests use generated secrets. Gemini
+  routing uses a local HTTP stub. No live provider credentials were configured.
+- DispatchLoadIT completed 300 signed-payment orders with 100 moving riders in
+  17.592 seconds locally, excluding startup. All assignment and capacity assertions passed.

@@ -14,7 +14,11 @@ class TestcontainersConfiguration {
     @Bean
     DynamicPropertyRegistrar jwtTestKey() {
         String key = java.util.UUID.randomUUID().toString() + java.util.UUID.randomUUID();
-        return registry -> registry.add("tomato.jwt-secret", () -> key);
+        return registry -> {
+            registry.add("tomato.jwt-secret", () -> key);
+            registry.add("tomato.payment-secret", () -> PaymentFixture.KEY);
+            registry.add("tomato.gemini.key", () -> "");
+        };
     }
 
 	@Bean

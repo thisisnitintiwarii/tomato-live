@@ -45,11 +45,9 @@ class AuthenticationTests {
 
     @RestController
     static class Probes {
-        @GetMapping({"/api/admin/check", "/api/riders/{id}/offers"})
+        @GetMapping("/api/admin/check")
         String read() { return "ok"; }
 
-        @PostMapping({"/api/orders", "/api/orders/{id}/status"})
-        String write() { return "ok"; }
     }
 
     @BeforeEach
@@ -88,7 +86,7 @@ class AuthenticationTests {
                 {"email":"CUSTOMER@example.test","password":"sample"}
                 """)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String token = mapper.readTree(body).get("token").asString();
-        mvc.perform(post("/api/orders").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+        mvc.perform(post("/api/orders").header("Authorization", "Bearer " + token)).andExpect(status().isBadRequest());
         mvc.perform(post("/api/orders")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/orders").header("Authorization", "Bearer " + token + "xx"))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.status").value(401));
@@ -129,7 +127,9 @@ class AuthenticationTests {
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.status").value(403));
         mvc.perform(post("/api/orders").header("Authorization", bearer)).andExpect(status().isForbidden());
         String restaurant = "Bearer " + tokens.issue(account(Role.RESTAURANT));
-        mvc.perform(post("/api/orders/1/status").header("Authorization", restaurant)).andExpect(status().isOk());
+        mvc.perform(post("/api/orders/{id}/status", UUID.randomUUID()).header("Authorization", restaurant)
+                .contentType("application/json").content("{\"status\":\"ACCEPTED\"}"))
+                .andExpect(status().isNotFound());
         mvc.perform(get("/api/admin/check").header("Authorization", restaurant)).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/check").header("Authorization", "Bearer " + tokens.issue(account(Role.ADMIN))))
                 .andExpect(status().isOk());

@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {"tomato.evaluation.enabled=true", "tomato.evaluation.max-restaurants=20"})
-@Import({TestcontainersConfiguration.class, AuthenticationTests.Probes.class})
+@Import(TestcontainersConfiguration.class)
 class EvaluationTests {
     private static final String GEO = "tomato:riders:geo";
     private static final String PATH = "/api/eval/actors";
@@ -89,9 +89,15 @@ class EvaluationTests {
         verify(customer, "CUSTOMER");
         mvc.perform(get("/api/riders/{id}/offers", id).header("Authorization", "Bearer " + rider.get("token").asString()))
                 .andExpect(status().isOk());
-        mvc.perform(post("/api/orders/1/status").header("Authorization", "Bearer " + restaurant.get("token").asString()))
-                .andExpect(status().isOk());
-        mvc.perform(post("/api/orders").header("Authorization", "Bearer " + customer.get("token").asString()))
+        String orderBody = """
+                {"restaurant_id":"%s","items":[{"name":"Tea","quantity":1,"unit_price":20}],
+                 "delivery_location":{"lat":12.97,"lng":77.59}}
+                """.formatted(restaurant.get("id").asString());
+        var created = mvc.perform(post("/api/orders").header("Authorization", "Bearer " + customer.get("token").asString())
+                .header("Idempotency-Key", "demo").contentType("application/json").content(orderBody))
+                .andExpect(status().isCreated()).andReturn();
+        var orderId = mapper.readTree(created.getResponse().getContentAsByteArray()).get("id").asString();
+        mvc.perform(get("/api/orders/{id}", orderId).header("Authorization", "Bearer " + restaurant.get("token").asString()))
                 .andExpect(status().isOk());
         mvc.perform(post("/api/orders")).andExpect(status().isUnauthorized());
 

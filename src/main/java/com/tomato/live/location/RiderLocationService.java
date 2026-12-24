@@ -54,6 +54,16 @@ public class RiderLocationService {
                 .mapToObj(i -> UUID.fromString(ids.get(i))).toList();
     }
 
+    public Point current(UUID id) {
+        if (!online(id)) return null;
+        var points = redis.opsForGeo().position(GEO, id.toString());
+        return points.isEmpty() ? null : points.getFirst();
+    }
+
+    public boolean online(UUID id) {
+        return redis.hasKey(HEARTBEAT + id);
+    }
+
     public void remove(Collection<UUID> ids) {
         redis.delete(ids.stream().map(id -> HEARTBEAT + id).toList());
         redis.opsForGeo().remove(GEO, ids.stream().map(UUID::toString).toArray(String[]::new));

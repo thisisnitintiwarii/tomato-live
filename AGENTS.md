@@ -124,7 +124,7 @@ Verified after the persistence module
 - [x] ./mvnw clean compile and ./mvnw test passed. All six tests passed with
   Compose-matched Testcontainers, V1/V2 and Hibernate schema validation.
   Coverage includes shared IDs, coordinates, email checks, JSON hash exclusion,
-  lock mode and capacity bounds. Parallel dispatch remains untested.
+  lock mode and capacity bounds. Parallel dispatch was tested on 24 December.
 
 M1 authentication and authorization
 
@@ -134,8 +134,8 @@ M1 authentication and authorization
   a temporary key. Never reuse the payment secret.
 - Bearer authentication checks current account status and role in PostgreSQL
   on each request. Measure the cost with rider pings. Rider routes check identity.
-  Order ownership and transition-specific authorization must be enforced in M2.
-- Routes default to denied. Add webhook-specific signature checks in M6.
+  OrderActor and OrderStateMachine enforce ownership and transitions.
+- Routes default to denied. The payment route uses provider signature verification.
 - [x] Evaluation hook implemented. EVAL_ENABLED defaults to false. Enable only
   on evaluation instances. EVAL_MAX_RIDERS, EVAL_MAX_RESTAURANTS and
   EVAL_MAX_CUSTOMERS default to 500, 200 and 1000 respectively.
@@ -146,35 +146,70 @@ M1 authentication and authorization
 - RiderLocationService accepts longitude first. Require |latitude| <= 85.05112878
   for rider generation. Use nearbyOnline to exclude expired heartbeats. GEO
   members persist. PostgreSQL and Redis are not atomic. Rollback cleanup is
-  best effort. Recheck rider existence in PostgreSQL during future dispatch.
-- M3 still needs authenticated ping API and load testing. API version 1.0.0 documentation is
+  best effort. Dispatch checks rider existence and capacity in PostgreSQL.
+- API version 1.0.0 documentation is
   available at /docs via springdoc 3.3.0. JSON lives at /v3/api-docs.
 - Annotate new controllers with operation summaries, responses and safe examples.
   Add @SecurityRequirement(name = "bearerAuth") to JWT-protected operations.
   Keep public operations free of JWT requirements. Verify actual permissions
   separately in SecurityConfig. Extend DocumentationTests when adding paths.
-- README.md and AI_USAGE.md started. Update both as modules land.
+- README.md includes the live UUID walkthrough, design reasoning and M2–M4 checks. Keep it and AI_USAGE.md current.
+
+## Progress on 24 December 2026
+
+- M2 uses V3 orders, order_items and order_status_history. Checkout accepts
+  restaurant_id, items (name, quantity, unit_price), delivery_location (lat,
+  lng). PostgreSQL enforces uniqueness by customer and Idempotency-Key.
+  Retry the same normalized payload for 200, changed payload for 409, new 201.
+  Prices are client supplied for the hackathon. Payment stays PENDING until the signed webhook succeeds.
+- M3 rider pings accept lat and lng and return 204. Use Redis GEO and heartbeats.
+  No automatic pruning of expired GEO members yet.
+- M4 uses V4 rider_offers and orders.next_dispatch_at. Redis stream
+  tomato:dispatch carries work. A PostgreSQL due time recovers lost jobs.
+  Default radius 5000 metres. Expiry uses database time. Always lock order
+  then rider, both on acceptance and delivery. READY is unchanged by assignment.
+- Clean compile and all 31 default tests passed. Run DispatchLoadIT separately
+  with ./mvnw -Dtest=DispatchLoadIT test. It uses real Testcontainers stores,
+  MockMvc, scheduled dispatch and test-only payment fixtures. No public payment
+  bypass. Local runs delivered 300 orders with 100 riders in 13.386 s and
+  11.067 s. Test deployed HTTP separately after M6.
+
+### Payments, tracking and support on 24 December 2026
+
+- V5 payment_events enforces unique event and order IDs. PAYMENT_WEBHOOK_SECRET
+  is environment-only. Missing configuration returns 503. Verify raw bytes and
+  timestamps within 300 seconds. A replay is 409 and must never mutate the order.
+- M5 publishes Redis Pub/Sub refresh signals after commit or a successful ping.
+  Recompute customer-owned snapshots every ten seconds as a fallback. Close on
+  terminal status or JWT expiry. ETA uses distance, stage time and assumed speed.
+- M7 accepts order_id and question. Gemini selects a read-only tool when
+  GEMINI_API_KEY is configured. Only local code renders facts. Verify source
+  gemini on deployment. Offline routing returns source local.
+- All 35 default tests passed including HTTP SSE, webhook races and the local
+  Gemini provider stub. Live Gemini, external webhook and proxy remain unverified.
+  Tests now issue signed requests instead of writing PAID directly.
+  DispatchLoadIT delivered 300 orders with 100 moving riders in 17.592 s.
 
 ## Mandatory requirements and scoring
 
 - [x] M1 API and auth (10). JWT for CUSTOMER, RESTAURANT, RIDER and ADMIN,
   input validation, one consistent error format, actor hook and OpenAPI at /docs.
   Clean compile and 21 tests passed locally. Recheck on deployment.
-- [ ] M2 Orders (15). Idempotent creation even under concurrent retries.
+- [x] M2 Orders (15). Idempotent creation even under concurrent retries.
   Enforce PLACED → ACCEPTED → READY → PICKED_UP → DELIVERED. Define cancellation
   rules, reject illegal transitions and require successful payment before ACCEPTED.
-- [ ] M3 Location (10). Handle high-frequency Redis GEO writes and nearest-rider
+- [x] M3 Location (10). Handle high-frequency Redis GEO writes and nearest-rider
   queries. Target pings every 5 seconds. Exclude riders silent for 60 seconds.
-- [ ] M4 Dispatch (20). On READY, queue an offer to the nearest available rider
+- [x] M4 Dispatch (20). On READY, queue an offer to the nearest available rider
   within radius. After 30 seconds reject late acceptance and try the next rider.
   Check expiry, ownership and capacity inside the acceptance transaction.
   Use locks and database constraints to prevent double assignment and overcapacity.
   Stress test 300 orders with 100 riders in 2 minutes. Assert zero violations.
-- [ ] M5 Tracking (15). Customers subscribe to their own order via SSE.
+- [x] M5 Tracking (15). Customers subscribe to their own order via SSE.
   Stream status, rider location and updated ETA in real time.
-- [ ] M6 Payments (10). Verify signature, timestamp, order and amount. Reject
+- [x] M6 Payments (10). Verify signature, timestamp, order and amount. Reject
   forgeries and replays. Process each event idempotently, including concurrent delivery.
-- [ ] M7 AI support (10). Use Gemini tool calls to answer “where is my order?”
+- [x] M7 AI support (10). Use Gemini tool calls to answer “where is my order?”
   and “why is it late?” from real order data. Never invent a status. Classify
   delay reasons for operations.
 - [ ] Engineering (10). Verify tests, documentation and deployment. Complete
@@ -185,7 +220,7 @@ M1 authentication and authorization
 
 ## Good to have
 
-- [ ] G1 Integration tests for dispatch races, including concurrent accepts,
+- [x] G1 Integration tests for dispatch races, including concurrent accepts,
   timeout versus acceptance and competing orders for the last capacity slot.
 - [ ] G2 Simulator script creating 200 orders and 100 moving riders.
 

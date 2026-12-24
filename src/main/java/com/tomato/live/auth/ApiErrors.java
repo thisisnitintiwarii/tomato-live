@@ -1,5 +1,7 @@
 package com.tomato.live.auth;
 
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -32,7 +34,9 @@ public class ApiErrors {
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<ErrorBody> statusError(ResponseStatusException ex) {
         HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
-        return ResponseEntity.status(status).body(new ErrorBody(status.value(), status.getReasonPhrase()));
+        String message = ex.getReason() != null && status == HttpStatus.CONFLICT
+                ? ex.getReason() : status.getReasonPhrase();
+        return ResponseEntity.status(status).contentType(org.springframework.http.MediaType.APPLICATION_JSON).body(new ErrorBody(status.value(), message));
     }
 
     @ExceptionHandler(BadCredentialsException.class)
@@ -40,7 +44,8 @@ public class ApiErrors {
         return ResponseEntity.status(401).body(new ErrorBody(401, "Invalid credentials"));
     }
 
-    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
+    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,
+            MissingRequestHeaderException.class, MethodArgumentTypeMismatchException.class})
     ResponseEntity<ErrorBody> invalidRequest() {
         return ResponseEntity.badRequest().body(new ErrorBody(400, "Invalid request"));
     }

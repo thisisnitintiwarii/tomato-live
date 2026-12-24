@@ -56,7 +56,14 @@ class DocumentationTests {
         assertEquals("JWT", scheme.get("bearerFormat").asString());
         assertTrue(spec.path("security").isEmpty());
         var paths = spec.get("paths");
-        fields(paths, "/api/auth/login", "/api/eval/actors", "/actuator/health");
+        fields(paths, "/api/auth/login", "/api/eval/actors", "/actuator/health",
+                "/api/payments/webhook", "/api/orders/{id}/track", "/api/support/ask",
+                "/api/orders", "/api/orders/{id}", "/api/orders/{id}/status",
+                "/api/riders/{id}/location", "/api/riders/{id}/offers", "/api/riders/{id}/offers/{offerId}/accept");
+        assertTrue(paths.get("/api/orders").at("/post/security/0").has("bearerAuth"));
+        assertTrue(paths.get("/api/payments/webhook").get("post").path("security").isEmpty());
+        assertTrue(paths.get("/api/support/ask").at("/post/security/0").has("bearerAuth"));
+        assertTrue(paths.get("/api/orders/{id}/track").at("/get/security/0").has("bearerAuth"));
         var operation = paths.get("/api/eval/actors").get("post");
         assertTrue(operation.path("security").isEmpty());
         var request = operation.at("/requestBody/content/application~1json");
