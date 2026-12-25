@@ -28,6 +28,7 @@ public class OrderService {
     private final RiderRepository riders;
     private final JdbcTemplate sql;
 
+    public record Ready(UUID orderId) {}
     public record Creation(OrderResponse response, boolean created) {}
 
     @Transactional
@@ -104,6 +105,7 @@ public class OrderService {
         }
         history(id, order.getStatus(), target, actor.id());
         order.transition(target);
+        if (target == OrderStatus.READY) events.publishEvent(new Ready(id));
         events.publishEvent(TrackingSignal.order(id));
         return OrderResponse.of(order);
     }

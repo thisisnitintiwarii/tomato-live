@@ -1,0 +1,62 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+      idle-timeout: 60000
+      connection-timeout: 20000
+      validation-timeout: 5000
+      keepalive-time: 0
+      data-source-properties:
+        sslmode: verify-full
+        sslrootcert: /etc/ssl/certs/ca-certificates.crt
+        connectTimeout: 10
+  data:
+    redis:
+      url: ${SPRING_DATA_REDIS_URL}
+      connect-timeout: 5s
+      repositories:
+        enabled: false
+  flyway:
+    connect-retries: 3
+  jpa:
+    properties:
+      hibernate:
+        format_sql: false
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
+
+server:
+  address: 0.0.0.0
+  port: ${PORT}
+  shutdown: graceful
+  forward-headers-strategy: framework
+  tomcat:
+    threads:
+      min-spare: 2
+      max: 24
+    max-connections: 512
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-components: never
+      show-details: never
+
+logging:
+  level:
+    root: INFO
+    com.tomato.live: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.orm.jdbc.bind: OFF
+
+tomato:
+  dispatch:
+    poll-ms: 750

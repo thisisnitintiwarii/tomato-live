@@ -7,6 +7,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -49,6 +51,11 @@ public class TrackingController {
         for (var client : clients) {
             if (key.equals("order:" + client.order) || key.equals("rider:" + client.rider)) client.refresh();
         }
+    }
+
+    @EventListener(ContextClosedEvent.class)
+    public void shutdown() {
+        clients.forEach(Subscription::close);
     }
 
     @Scheduled(fixedDelay = 10000)

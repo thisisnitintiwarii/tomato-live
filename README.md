@@ -1,5 +1,7 @@
 # Tomato Live
 
+[Deploy on Railway with Neon and Redis](docs/DEPLOYMENT.md) · The public root redirects to `/docs`.
+
 **India AI Open Round 2 · Backend Engineering Hackathon**
 
 Tomato Live is a food delivery backend built with Java 21 and Spring Boot 4.2.1.
@@ -403,7 +405,9 @@ use memory. Periodic index cleanup remains a maintenance improvement.
 ### M4 — From READY to an assigned rider
 
 1. READY makes the order immediately due in PostgreSQL. [DispatchQueue](src/main/java/com/tomato/live/dispatch/DispatchQueue.java)
-   checks due rows every 250 ms and publishes up to 100 IDs to the Redis stream
+   wakes after commit and checks due rows while work remains (250 ms locally,
+   750 ms in production). It scans on startup and every 30 minutes for recovery.
+   Each pass publishes up to 100 IDs to the Redis stream
    `tomato:dispatch`. A five-second retry time covers a lost publish, worker
    failure or empty search. Duplicate deliveries are safe to process.
 2. [DispatchService](src/main/java/com/tomato/live/dispatch/DispatchService.java)
@@ -573,7 +577,7 @@ verifies tool selection and fallback without sending customer data externally.
 Verify the deployment with its configured webhook secret and Gemini key.
 Check that the reverse proxy forwards SSE events without buffering, and verify
 a support response with source `gemini` before the evaluator walkthrough.
-The separate 200-order simulator script, deployment and bonus work remain pending.
+The separate 200-order simulator script, hosted deployment verification and bonus work remain pending.
 
 ## Walkthrough questions
 

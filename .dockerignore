@@ -1,0 +1,22 @@
+# Only Maven Wrapper, the build descriptor and production sources are build inputs.
+**
+!mvnw
+!.mvn/
+!.mvn/wrapper/
+!.mvn/wrapper/maven-wrapper.properties
+!pom.xml
+!src/
+!src/main/
+!src/main/java/
+!src/main/java/**/*.java
+!src/main/resources/
+!src/main/resources/application.yaml
+!src/main/resources/application-prod.yaml
+!src/main/resources/db/
+!src/main/resources/db/migration/
+!src/main/resources/db/migration/*.sql
+**/.env*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks

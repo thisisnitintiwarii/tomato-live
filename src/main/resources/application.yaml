@@ -2,13 +2,7 @@ spring:
   application:
     name: tomato-live
 
-  config:
-    import: "optional:file:.env[.properties]"
-
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${POSTGRES_DB}
-    username: ${POSTGRES_USER}
-    password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
     hikari:
@@ -35,8 +29,6 @@ spring:
 
   data:
     redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
       timeout: 2s
 
 server:
@@ -51,6 +43,8 @@ management:
   endpoint:
     health:
       show-details: never
+      probes:
+        enabled: false
 
 logging:
   level:
@@ -79,3 +73,18 @@ springdoc:
     path: /docs
     disable-swagger-default-url: true
   override-with-generic-response: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "!prod"
+    import: "optional:file:.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}

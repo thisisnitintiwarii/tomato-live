@@ -55,7 +55,7 @@ public class SecurityConfig {
                     }
                     routes
                         .requestMatchers(POST, "/api/auth/login", "/api/payments/webhook").permitAll()
-                        .requestMatchers(GET, "/actuator/health", "/docs", "/docs/**",
+                        .requestMatchers(GET, "/", "/actuator/health", "/docs", "/docs/**",
                                 "/v3/api-docs/**", "/swagger-ui/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/riders/{id}/**").access((authentication, context) -> {

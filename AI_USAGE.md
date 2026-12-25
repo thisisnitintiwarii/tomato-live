@@ -50,3 +50,18 @@
   routing uses a local HTTP stub. No live provider credentials were configured.
 - DispatchLoadIT completed 300 signed-payment orders with 100 moving riders in
   17.592 seconds locally, excluding startup. All assignment and capacity assertions passed.
+
+## 26 December 2026 — Railway deployment preparation
+
+- Nitin requested a Java 21 Docker deployment, Neon TLS, private Redis, public
+  Swagger redirect, minimal health and a 512 MiB runtime check.
+- OpenAI Codex inspected the project, added the image and production profile,
+  separated local imports, reduced idle dispatch polling, closed tracking
+  streams on shutdown and updated tests and the deployment guide.
+- The new health test detected extra probe group metadata. Disabling probe
+  groups fixed it. Compilation, 36 tests and the separate 300-order test passed.
+- Local production smoke checks used disposable TLS PostgreSQL and authenticated
+  Redis. The first checks encountered a repeated SSE snapshot and a rider
+  selection mismatch in a reused area. Waiting for an updated snapshot and
+  isolating the area yielded a complete delivery. Peak memory was 380.4 MiB.
+  Hosted services and live Gemini remain unverified. See docs/DEPLOYMENT.md.

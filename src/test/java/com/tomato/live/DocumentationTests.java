@@ -35,6 +35,17 @@ class DocumentationTests {
     }
 
     @Test
+    void publicRootRedirectsAndHealthIsMinimal() throws Exception {
+        var result = HttpClient.newHttpClient().send(HttpRequest.newBuilder(uri("/")).GET().build(),
+                HttpResponse.BodyHandlers.discarding());
+        assertEquals(302, result.statusCode());
+        assertEquals(uri("/docs"), uri("/").resolve(result.headers().firstValue("location").orElseThrow()));
+        var health = mapper.readTree(get("/actuator/health"));
+        fields(health, "status");
+        assertEquals("UP", health.get("status").asString());
+    }
+
+    @Test
     void publicUiAndResources() throws Exception {
         String page = get("/docs");
         assertTrue(page.contains("swagger-ui-bundle.js"));

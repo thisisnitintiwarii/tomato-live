@@ -235,3 +235,18 @@ M1 authentication and authorization
 Explain how the database prevents double assignment, what happens when a rider
 accepts after expiry even if reassignment is delayed, and how location writes
 scale. Demonstrate the answers with race tests and simulator results.
+
+## 26 December 2026 — Deployment preparation
+
+- Dockerfile, production profile and docs/DEPLOYMENT.md target one Railway
+  replica, Neon TLS and authenticated private Redis. GET / redirects to /docs.
+  Public health returns only status. Keep local .env outside the image.
+- Dispatch wakes after a committed READY event and at startup. While active
+  it polls every 750 ms in prod. The 30-minute recovery sweep is a fallback.
+  Revisit cross-replica wake-ups before scaling out.
+- Compile, 36 tests and separate DispatchLoadIT passed locally. 300 orders with
+  100 riders completed in 36.519 seconds. A separate 512 MiB production smoke
+  run peaked at 380.4 MiB. Empty local TLS PostgreSQL 17 migrated through V5.
+  Redis GEO, Streams, Pub/Sub, tracking reconnect and graceful shutdown passed.
+- Pending hosted verification includes actual Neon migrations, Railway Redis,
+  HTTPS and SSE, Gemini, GitHub autodeploy, resource usage and uptime.
