@@ -250,3 +250,13 @@ scale. Demonstrate the answers with race tests and simulator results.
   Redis GEO, Streams, Pub/Sub, tracking reconnect and graceful shutdown passed.
 - Pending hosted verification includes actual Neon migrations, Railway Redis,
   HTTPS and SSE, Gemini, GitHub autodeploy, resource usage and uptime.
+
+## 26 December 2026 — Dispatch retry audit
+
+- The prod-profile DispatchRetryTests uses disposable PostgreSQL and Redis.
+  It observes a consumed attempt with an expired heartbeat, then a real location
+  request and scheduled offer without touching order status or retry time.
+- DispatchQueue now treats a missing deadline as due for unassigned READY rows.
+  The fresh-worker regression failed before this change and passed afterward.
+  Compilation and all 38 standard tests passed. See docs/DEPLOYMENT.md for
+  read-only diagnostics. The specific production incident remains unconfirmed.

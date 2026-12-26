@@ -65,3 +65,14 @@
   selection mismatch in a reused area. Waiting for an updated snapshot and
   isolating the area yielded a complete delivery. Peak memory was 380.4 MiB.
   Hosted services and live Gemini remain unverified. See docs/DEPLOYMENT.md.
+
+## 26 December 2026 — Dispatch retry investigation
+
+- Nitin reported a paid READY order without offers. Codex traced the status
+  transaction, worker, Redis GEO and heartbeat keys, stream and offer locks.
+- The original worker passed an offline-to-online test on the prod profile
+  after the test setup supplied the disposable Redis URL. A separate test
+  reproduced an unassigned READY row skipped indefinitely with a null deadline.
+- Updated only the due-row filter and ordering in the worker. Added regression
+  tests and read-only deployment diagnostics. Compile and 38 tests passed.
+  Production state was unavailable, so the incident cause remains open.

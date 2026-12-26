@@ -12,6 +12,12 @@ import org.testcontainers.utility.DockerImageName;
 class TestcontainersConfiguration {
 
     @Bean
+    DynamicPropertyRegistrar redisTestUrl(GenericContainer<?> redisContainer) {
+        return registry -> registry.add("SPRING_DATA_REDIS_URL",
+                () -> "redis://" + redisContainer.getHost() + ":" + redisContainer.getMappedPort(6379));
+    }
+
+    @Bean
     DynamicPropertyRegistrar jwtTestKey() {
         String key = java.util.UUID.randomUUID().toString() + java.util.UUID.randomUUID();
         return registry -> {

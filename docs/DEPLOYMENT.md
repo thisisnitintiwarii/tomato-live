@@ -76,3 +76,40 @@ The production image ran locally with one CPU and 512 MiB, a temporary test CA, 
 The HTTP check covered the redirect, UI resources, minimal health, unauthorized order access, 410 evaluation actors, signed payment, worker offers, acceptance, rider movement, SSE refresh and reconnection, local support and delivery. Redis reported GEO, stream and publish operations and an active tracking subscriber. Allow repeated snapshots when checking ETA and keep test groups geographically separate so earlier riders cannot receive new test offers.
 
 The 512 MiB run was a functional check. Repeat the load test against isolated staging before assuming the same throughput. Live Neon certificates, Railway private networking, proxy streaming, GitHub autodeploy and Gemini access still need hosted verification.
+
+## Investigate a READY order without offers
+
+Use the database and Redis service attached to the running backend. Replace the UUID placeholders. These checks are read-only. Run the first query twice, about ten seconds apart, in separate transactions.
+
+```sql
+SELECT clock_timestamp() AS observed_at, o.status, o.payment_status,
+       o.rider_id, o.next_dispatch_at, s.longitude, s.latitude,
+       (SELECT count(*) FROM rider_offers f WHERE f.order_id = o.id) AS all_offers
+FROM orders o
+JOIN restaurants s ON s.id = o.restaurant_id
+WHERE o.id = '<ORDER_UUID>';
+
+SELECT u.is_active, r.capacity, r.active_orders,
+       (SELECT count(*) FROM rider_offers f
+        WHERE f.rider_id = r.id AND f.status = 'PENDING'
+          AND f.expires_at > clock_timestamp()) AS reserved_slots
+FROM riders r
+JOIN users u ON u.id = r.id
+WHERE r.id = '<RIDER_UUID>';
+```
+
+- A moving deadline with zero offers means PostgreSQL is claiming work. Check Redis and the worker logs for publishing and dispatch failures. The deadline is advanced before publishing, so it cannot prove consumption.
+- An overdue deadline that stays fixed calls for checking the running revision, scheduler errors, service sleep and database locks. A null deadline on an unassigned READY row was skipped by the old query. The updated worker treats it as immediately due.
+- A future deadline can be the five-second retry or a pending offer's expiry. Each live pending offer also reserves one rider slot, including offers on other orders.
+- The offers API lists only unexpired pending offers for that rider. An expired offer remains in PostgreSQL.
+
+From an authenticated Redis console, use the restaurant longitude first and the configured radius in metres.
+
+```text
+GEOPOS tomato:riders:geo <RIDER_UUID>
+TTL tomato:riders:heartbeat:<RIDER_UUID>
+GEOSEARCH tomato:riders:geo FROMLONLAT <LONGITUDE> <LATITUDE> BYRADIUS 5000 m ASC WITHDIST
+XLEN tomato:dispatch
+```
+
+A TTL of -2 means the heartbeat is absent. A location in GEO can outlive its heartbeat. The rider app must ping every five seconds. An empty stream is normal after consumption. A growing stream can indicate a stalled consumer. Look for dispatch attempt failures or scheduled task exceptions in Railway logs. Avoid editing the order, its deadline or Redis keys during diagnosis.

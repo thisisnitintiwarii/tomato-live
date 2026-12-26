@@ -57,11 +57,13 @@ public class DispatchQueue {
     }
 
     // READY itself is the durable work record. A lost publish or empty search is retried after five seconds.
+    // V4 added a nullable deadline. An unassigned READY row without one is due immediately.
     public void publish() {
         var ids = sql.query("""
                 UPDATE orders SET next_dispatch_at = clock_timestamp() + interval '5 seconds'
                 WHERE id IN (SELECT id FROM orders WHERE status='READY' AND rider_id IS NULL
-                    AND next_dispatch_at <= now() ORDER BY next_dispatch_at LIMIT 100 FOR UPDATE SKIP LOCKED)
+                    AND (next_dispatch_at IS NULL OR next_dispatch_at <= now())
+                    ORDER BY next_dispatch_at NULLS FIRST LIMIT 100 FOR UPDATE SKIP LOCKED)
                 RETURNING id
                 """, (rs, i) -> rs.getObject(1, UUID.class));
         for (UUID id : ids) redis.opsForStream().add(STREAM, Map.of("order", id.toString()));

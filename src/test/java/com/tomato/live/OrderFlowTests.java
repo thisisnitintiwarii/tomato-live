@@ -115,6 +115,17 @@ class OrderFlowTests {
     }
 
     @Test
+    void freshWorkerRecoversReadyOrderWithoutRetryTimestamp() throws Exception {
+        UUID id = ready();
+        // Simulate a pre-V4 row and restart without Redis work or an in-memory READY event.
+        db.update("UPDATE orders SET next_dispatch_at=NULL WHERE id=?", id);
+        redis.delete("tomato:dispatch");
+        new DispatchQueue(db, redis, dispatch).tick();
+        assertEquals(1, dispatch.offers(rider.id()).size());
+        assertEquals(id, dispatch.offers(rider.id()).getFirst().orderId());
+    }
+
+    @Test
     void parallelCheckoutCreatesOneOrderAndOneHistoryEntry() throws Exception {
         Callable<Integer> submit = () -> mvc.perform(create("checkout",customer.token())).andReturn().getResponse().getStatus();
         assertEquals(List.of(200,200,200,200,200,201), race(Collections.nCopies(6,submit)));
