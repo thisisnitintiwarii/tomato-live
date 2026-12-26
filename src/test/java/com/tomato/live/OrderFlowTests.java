@@ -225,6 +225,25 @@ class OrderFlowTests {
     }
 
     @Test
+    void previousRiderAndReplacementRaceForOneOrder() throws Exception {
+        UUID id = ready();
+        dispatch.dispatch(id);
+        UUID previous = dispatch.offers(rider.id()).getFirst().offerId();
+        db.update("UPDATE rider_offers SET expires_at=clock_timestamp() WHERE id=?", previous);
+        dispatch.dispatch(id);
+        UUID replacement = dispatch.offers(other.id()).getFirst().offerId();
+
+        assertEquals(List.of(200, 409), race(List.of(
+                () -> accept(rider, previous),
+                () -> accept(other, replacement))));
+        assertEquals(other.id(), db.queryForObject("SELECT rider_id FROM orders WHERE id=?", UUID.class, id));
+        assertEquals("EXPIRED", db.queryForObject("SELECT status FROM rider_offers WHERE id=?", String.class, previous));
+        assertEquals("ACCEPTED", db.queryForObject("SELECT status FROM rider_offers WHERE id=?", String.class, replacement));
+        assertEquals(0, db.queryForObject("SELECT active_orders FROM riders WHERE id=?", Integer.class, rider.id()));
+        assertEquals(1, db.queryForObject("SELECT active_orders FROM riders WHERE id=?", Integer.class, other.id()));
+    }
+
+    @Test
     void competingOrdersCannotExceedLastSlot() throws Exception {
         UUID a = ready(), b = ready();
         // Force contention even though dispatch normally reserves pending offer capacity.

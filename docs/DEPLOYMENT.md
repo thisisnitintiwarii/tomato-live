@@ -113,3 +113,26 @@ XLEN tomato:dispatch
 ```
 
 A TTL of -2 means the heartbeat is absent. A location in GEO can outlive its heartbeat. The rider app must ping every five seconds. An empty stream is normal after consumption. A growing stream can indicate a stalled consumer. Look for dispatch attempt failures or scheduled task exceptions in Railway logs. Avoid editing the order, its deadline or Redis keys during diagnosis.
+
+### Check an individual offer
+
+Run this read-only query near the time of GET. Use the order ID and the rider UUID
+from the request path. Compare the same offer ID across observations because
+reassignment can create a new row for the same order.
+
+```sql
+WITH observed AS (SELECT clock_timestamp() AS at_time)
+SELECT f.id AS offer_id, f.rider_id, f.status, f.created_at, f.expires_at,
+       observed.at_time, f.expires_at - observed.at_time AS time_left,
+       (f.rider_id = '<RIDER_UUID>' AND f.status = 'PENDING'
+        AND f.expires_at > observed.at_time) AS visible_at_observation
+FROM rider_offers f
+CROSS JOIN observed
+WHERE f.order_id = '<ORDER_UUID>'
+ORDER BY f.created_at DESC;
+```
+
+Zero or negative time left excludes the offer even when status is still PENDING.
+The database compares absolute instants. Changing the displayed time zone
+does not extend the deadline. A later database query cannot prove what was
+committed at the exact instant of a previous HTTP request.

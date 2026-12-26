@@ -76,3 +76,30 @@
 - Updated only the due-row filter and ordering in the worker. Added regression
   tests and read-only deployment diagnostics. Compile and 38 tests passed.
   Production state was unavailable, so the incident cause remains open.
+
+## 26 December 2026 — Rider offer visibility
+
+- Nitin reported stored offers with an empty authenticated GET response.
+  Codex traced JWT checks, controller binding, JDBC, offer creation and expiry.
+- Added RiderOffersHttpTests with five real HTTP scenarios, including the
+  complete deadline, separate transaction visibility, co-located riders, full
+  reservations, and application restart with a changed database session zone.
+- The focused tests passed. A PENDING row after its deadline reproduced the
+  empty response. The original production request timing remains unknown.
+  Added a read-only diagnostic query and updated the walkthrough. No runtime
+  or API changes were needed.
+
+## 27 December 2026 — Submission preparation
+
+- Nitin requested G1, G2, a mandatory requirements check and GitHub publication.
+  Codex reviewed the state machine, worker, account and payment checks, support
+  tools, tracking and deployment documentation. Added an expired rider versus
+  replacement acceptance race plus a Python standard-library HTTP simulator.
+- SimulatorIT gives the script disposable PostgreSQL and Redis, a temporary
+  signing secret and a local HTTP server. It verifies paid deliveries, matching
+  accepted offers and released rider capacity. Capturing the script output in
+  a temporary file resolved a Maven test output warning on the first run.
+- All 44 regular tests and both separate integration runs passed. The HTTP
+  simulator completed 200 orders with 100 moving riders in 7.55 seconds after
+  setup. DispatchLoadIT completed 300 in 8.101 seconds locally using MockMvc.
+  Hosted checks were read-only. Gemini tool routing was tested with a stub.

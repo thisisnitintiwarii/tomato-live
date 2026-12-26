@@ -1,14 +1,14 @@
 # Tomato Live
 
-[Deploy on Railway with Neon and Redis](docs/DEPLOYMENT.md) · The public root redirects to `/docs`.
+[Live Swagger UI](https://tomato-live.up.railway.app/docs) · [Architecture guide](ARCHITECTURE.md) · [Deployment](docs/DEPLOYMENT.md) · [Simulator](#simulator)
 
 **India AI Open Round 2 · Backend Engineering Hackathon**
 
 Tomato Live is a food delivery backend built with Java 21 and Spring Boot 4.2.1.
-The first working flow creates customers, restaurants and riders, issues signed
-tokens, and makes nearby riders discoverable while their heartbeats are fresh.
+Customers place orders and track delivery. Restaurants manage preparation,
+and nearby riders accept time-limited offers.
 
-**Current milestone — M1 through M7.** The order flow now includes signed payment
+**M1–M7, G1 and G2.** The order flow now includes signed payment
 confirmation, queue-driven offers, customer SSE tracking and order support.
 Set the payment secret for the webhook and the Gemini key for model routing.
 The local test suite uses generated signing keys and a simulated Gemini endpoint.
@@ -422,6 +422,19 @@ use memory. Periodic index cleanup remains a maintenance improvement.
    ownership and expiry, and updates both records in one transaction. Delivery
    uses the same lock order. The order retains its rider for history.
 
+#### Why a stored offer may be missing from GET
+
+[DispatchService.offers](src/main/java/com/tomato/live/dispatch/DispatchService.java)
+reads committed PostgreSQL rows for the authenticated rider. A slot reserved by
+a live offer limits **new** offers. Retrieval checks only ownership, PENDING
+status and the database deadline. An offer stops appearing at its deadline,
+even when the worker has yet to change its status to EXPIRED.
+
+For manual testing, poll the rider's offers as soon as the order becomes READY.
+The 30 seconds start when PostgreSQL creates the offer. Opening Swagger UI or
+fetching the list does not restart the timer. Compare the exact rider and offer
+IDs with [the read-only diagnostic query](docs/DEPLOYMENT.md#check-an-individual-offer).
+
 ### M6 — Signed payment webhook
 
 `POST /api/payments/webhook` accepts a provider signature instead of a customer
@@ -554,6 +567,7 @@ Run the focused race tests and the separate load test with Docker available.
 
 ```sh
 ./mvnw -Dtest=OrderFlowTests test
+./mvnw -Dtest=RiderOffersHttpTests test
 ./mvnw -Dtest=DispatchLoadIT test
 ```
 
@@ -561,6 +575,11 @@ Run the focused race tests and the separate load test with Docker available.
 simultaneous retries, cancellation versus acceptance, duplicate offer
 acceptance, reassignment and competing orders for the last slot. The timeout
 test advances the stored deadline to avoid waiting 30 seconds.
+
+[RiderOffersHttpTests](src/test/java/com/tomato/live/RiderOffersHttpTests.java)
+uses HTTP and real JWTs with isolated PostgreSQL and Redis. It waits out a
+real 30-second deadline, checks ownership and reservation limits, and restarts
+the application with the same stores and signing key.
 
 [DispatchLoadIT](src/test/java/com/tomato/live/DispatchLoadIT.java) runs 300
 orders with 100 moving riders and eight request workers. It uses MockMvc,
@@ -572,12 +591,48 @@ payment, acceptance, assignment, movement, ETA change and delivery. The
 [Gemini stub test](src/test/java/com/tomato/live/support/GeminiRouterTests.java)
 verifies tool selection and fallback without sending customer data externally.
 
+## Simulator
+
+Run G2 from the repository root with Docker, JDK 21 and Python 3.9+ on PATH.
+No Python packages or manually configured keys are required for this command.
+
+```sh
+./mvnw -Dtest=SimulatorIT test
+```
+
+This starts a temporary server with the production profile, isolated PostgreSQL
+and Redis containers and a generated webhook secret. It runs
+[scripts/simulate.py](scripts/simulate.py) over real HTTP, then checks the
+database for 200 paid deliveries with matching accepted offers and 100 riders
+with no active orders. The disposable database runs without TLS.
+
+To target your own isolated test backend, enable `EVAL_ENABLED` and export
+`PAYMENT_WEBHOOK_SECRET` in the shell to match the server. The script reads
+the environment directly. It does not load .env. Run one command per fresh
+test environment to prevent earlier riders competing for new offers.
+
+```sh
+python3 scripts/simulate.py --base-url http://127.0.0.1:8080
+```
+
+The script creates 100 unique riders, 10 restaurants and 200 customers via
+the evaluation hook. Four location workers move riders around Bengaluru at
+five-second intervals. Eight workers create orders, sign payments and advance
+the order state. They poll rider offers, accept matches for this run and
+complete pickup and delivery. The run requires at least two movement rounds
+and fails on unexpected HTTP results, duplicate deliveries or a time overrun.
+Use `--orders 300 --timeout 120` for a larger run. Timing begins after actor
+creation. Movement models nearby traffic and deliveries are accelerated.
+
+**The standalone script writes real records to its target.** Use a disposable
+instance. Running it against a shared deployment can interfere with other users.
+
 ## Next milestone
 
 Verify the deployment with its configured webhook secret and Gemini key.
 Check that the reverse proxy forwards SSE events without buffering, and verify
 a support response with source `gemini` before the evaluator walkthrough.
-The separate 200-order simulator script, hosted deployment verification and bonus work remain pending.
+Monitor service availability through 31 January 2027. Route batching, surge-aware assignment and rate limiting are optional and remain outside this release.
 
 ## Walkthrough questions
 

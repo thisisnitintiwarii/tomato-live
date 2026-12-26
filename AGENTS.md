@@ -212,9 +212,8 @@ M1 authentication and authorization
 - [x] M7 AI support (10). Use Gemini tool calls to answer “where is my order?”
   and “why is it late?” from real order data. Never invent a status. Classify
   delay reasons for operations.
-- [ ] Engineering (10). Verify tests, documentation and deployment. Complete
-  README.md, ARCHITECTURE.md, AI usage log and .env.example review.
-  Verify the GitHub repository is public and was created after the brief unlocked.
+- [ ] Engineering (10). Local tests and documentation completed. Public repository
+  confirmed, created 21 December 2026. Confirm the brief unlock time.
   Smoke-test deployed hooks with the flag enabled and organizer test secret
   configured through the environment. Maintain availability through 31 January 2027.
 
@@ -222,7 +221,7 @@ M1 authentication and authorization
 
 - [x] G1 Integration tests for dispatch races, including concurrent accepts,
   timeout versus acceptance and competing orders for the last capacity slot.
-- [ ] G2 Simulator script creating 200 orders and 100 moving riders.
+- [x] G2 Simulator script creating 200 orders and 100 moving riders.
 
 ## Bonus (+30 for any working live feature)
 
@@ -260,3 +259,31 @@ scale. Demonstrate the answers with race tests and simulator results.
   The fresh-worker regression failed before this change and passed afterward.
   Compilation and all 38 standard tests passed. See docs/DEPLOYMENT.md for
   read-only diagnostics. The specific production incident remains unconfirmed.
+
+## 26 December 2026 — Rider offer retrieval
+
+- RiderOffersHttpTests runs authenticated loopback HTTP with disposable PostgreSQL
+  17 and Redis 7.4. All five focused tests passed, including a real 30-second
+  deadline and an application restart from UTC to Asia/Kolkata DB sessions.
+- GET reads committed PENDING offers for the exact rider while expires_at is
+  strictly in the future. Reservations limit new offers only. A stored PENDING
+  row can already be past its deadline before the worker labels it EXPIRED.
+- No production retrieval defect reproduced. Use the individual-offer query
+  in docs/DEPLOYMENT.md to correlate a specific incident with the HTTP request.
+- Compile and all 43 regular tests passed. Separate DispatchLoadIT delivered
+  300 orders with 100 riders in 9.095 seconds locally, excluding startup.
+
+## 27 December 2026 — G1 and G2 submission checks
+
+- G1 adds a simultaneous claim by the previous rider and the replacement.
+  The replacement alone succeeds and only its active count increases.
+- G2 runs scripts/simulate.py through real HTTP with 100 moving riders and
+  200 orders. Use ./mvnw -Dtest=SimulatorIT test for an isolated run. Python
+  3.9+ and Docker are required. Avoid running the simulator against shared data.
+- Compile and 44 regular tests passed. DispatchLoadIT completed 300 deliveries
+  with 100 riders in 8.101 seconds. SimulatorIT completed 200 unique deliveries
+  in 7.55 seconds with two movement rounds. Both timings are local after setup.
+- Railway health UP, Swagger and all contracted OpenAPI paths present.
+  Unauthenticated order and rider offer reads returned 401. No production
+  mutations in this audit. Live Gemini, payment and SSE still need end-to-end
+  hosted evidence. See ARCHITECTURE.md for the walkthrough.
